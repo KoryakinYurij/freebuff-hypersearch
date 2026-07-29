@@ -1,0 +1,148 @@
+"""CLI entry point for hypersearch vault management.
+
+Usage:
+    hypersearch vault add <title> <content> [--url <url>] [--source-type <type>]
+    hypersearch vault search <query> [--ranked] [--include-body] [-n <limit>]
+    hypersearch vault list [-n <limit>]
+    hypersearch vault show <id>
+    hypersearch vault sync
+    hypersearch vault graph hubs
+    hypersearch vault backlinks <id>
+"""
+
+import argparse
+import json
+import sys
+
+from hypersearch.vault import VaultSearch, VaultStore
+
+
+def cmd_add(args: argparse.Namespace) -> None:
+    store = VaultStore()
+    note_id = store.add_note(
+        title=args.title,
+        content=args.content,
+        url=getattr(args, 'url', None),
+        source_type=getattr(args, 'source_type', 'web'),
+    )
+    store.close()
+    print(json.dumps({"id": note_id, "status": "created"}))
+
+
+def cmd_search(args: argparse.Namespace) -> None:
+    search = VaultSearch()
+    results = search.search(
+        args.query,
+        include_body=args.include_body,
+        limit=args.n,
+        ranked=args.ranked,
+    )
+    search.close()
+    print(json.dumps(results, indent=2, ensure_ascii=False))
+
+
+def cmd_list(args: argparse.Namespace) -> None:
+    store = VaultStore()
+    notes = store.list_notes(limit=args.n)
+    store.close()
+    print(json.dumps(notes, indent=2, ensure_ascii=False))
+
+
+def cmd_show(args: argparse.Namespace) -> None:
+    store = VaultStore()
+    note = store.get_note(args.id)
+    store.close()
+    if note:
+        print(json.dumps(note, indent=2, ensure_ascii=False))
+    else:
+        print(f"Note not found: {args.id}", file=sys.stderr)
+        sys.exit(1)
+
+
+def cmd_sync(_args: argparse.Namespace) -> None:
+    store = VaultStore()
+    stats = store.sync()
+    store.close()
+    print(json.dumps(stats))
+
+
+def cmd_graph_hubs(args: argparse.Namespace) -> None:
+    search = VaultSearch()
+    hubs = search.graph_hubs(limit=args.n)
+    search.close()
+    print(json.dumps(hubs, indent=2, ensure_ascii=False))
+
+
+def cmd_backlinks(args: argparse.Namespace) -> None:
+    search = VaultSearch()
+    links = search.backlinks(args.id)
+    search.close()
+    print(json.dumps(links, indent=2, ensure_ascii=False))
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser("hypersearch", description="Deep research vault CLI")
+    sub = parser.add_subparsers(dest="command")
+
+    # vault
+    p_vault = sub.add_parser("vault", help="Vault management commands")
+    vsub = p_vault.add_subparsers(dest="vault_command")
+
+    # vault add
+    p_add = vsub.add_parser("add", help="Add a note to the vault")
+    p_add.add_argument("title")
+    p_add.add_argument("--content", required=True, help="Note body (markdown)")
+    p_add.add_argument("--url")
+    p_add.add_argument("--source-type", default="web")
+
+    # vault search
+    p_search = vsub.add_parser("search", help="Full-text search")
+    p_search.add_argument("query")
+    p_search.add_argument("--ranked", action="store_true")
+    p_search.add_argument("--include-body", action="store_true")
+    p_search.add_argument("-n", type=int, default=20)
+
+    # vault list
+    p_list = vsub.add_parser("list", help="List recent notes")
+    p_list.add_argument("-n", type=int, default=50)
+
+    # vault show
+    p_show = vsub.add_parser("show", help="Show one note")
+    p_show.add_argument("id")
+
+    # vault sync
+    vsub.add_parser("sync", help="Rebuild SQLite index from markdown")
+
+    # vault graph hubs
+    p_hubs = vsub.add_parser("graph-hubs", help="Most-connected note clusters")
+    p_hubs.add_argument("-n", type=int, default=20)
+
+    # vault backlinks
+    p_bl = vsub.add_parser("backlinks", help="Notes sharing domain with given note")
+    p_bl.add_argument("id")
+
+    args = parser.parse_args()
+
+    if args.command != "vault":
+        parser.print_help()
+        sys.exit(1)
+
+    commands = {
+        "add": cmd_add,
+        "search": cmd_search,
+        "list": cmd_list,
+        "show": cmd_show,
+        "sync": cmd_sync,
+        "graph-hubs": cmd_graph_hubs,
+        "backlinks": cmd_backlinks,
+    }
+
+    if args.vault_command in commands:
+        commands[args.vault_command](args)
+    else:
+        p_vault.print_help()
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

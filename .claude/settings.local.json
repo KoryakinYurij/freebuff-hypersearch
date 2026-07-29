@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//home/fixedius/.claude/skills/**)",
+      "Bash(agy -p 'Инициализируй git-репозиторий в текущей директории \\(/home/fixedius/projects/hypersearch\\) и сделай первый коммит. *)"
+    ]
+  }
+}
