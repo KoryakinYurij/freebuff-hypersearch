@@ -84,6 +84,7 @@ class VaultStore:
         *,
         url: str | None = None,
         source_type: str = "web",
+        body_status: str | None = None,
         tags: list[str] | None = None,
         claims: list[str] | None = None,
         quality_score: float = 0.5,
@@ -91,6 +92,17 @@ class VaultStore:
         """Create a markdown note + index it. Returns note id."""
         note_id = uuid.uuid4().hex[:12]
         now = datetime.now(UTC).isoformat()
+
+        word_count = len(content.split())
+        if body_status is None:
+            if word_count >= 500:
+                computed_status = "full"
+            elif word_count >= 100:
+                computed_status = "partial"
+            else:
+                computed_status = "empty"
+        else:
+            computed_status = body_status
 
         # Write markdown file
         self.root.mkdir(parents=True, exist_ok=True)
@@ -103,6 +115,7 @@ class VaultStore:
             f"id: {note_id}",
             f'title: "{title.replace(chr(34), chr(92) + chr(34))}"',
             f"source_type: {source_type}",
+            f'body_status: "{computed_status}"',
             f"fetched_at: {now}",
             f"quality_score: {quality_score}",
         ]

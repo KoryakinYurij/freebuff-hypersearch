@@ -15,7 +15,7 @@
 - **CLI:** `uv run --directory <project> hypersearch …` (канонический, T7) либо `HYPERSEARCH_VAULT_DIR`; ship-gate — `hypersearch verify` (design)
 - **Консультации:** wayfinder, prototype, grilling, writing-great-skills
 - **Wayfinder mode:** chart decisions first; execution tickets only after their design blockers close. One ticket per session when working the map.
-- **Порядок frontier (рекомендуемый):** ~~T7~~ ✅ → ~~T9~~ ✅ → T14 (исполнение T9) → T8 → T11 → T12 → T10 → T13
+- **Порядок frontier (рекомендуемый):** ~~T7~~ ✅ → ~~T9~~ ✅ → ~~T14~~ ✅ → T8 → T11 → T12 → T10 → T13
 - **Регрессия:** запрос из T5 — эталонный. Любое изменение пайплайна проверяется повторным прогоном на нём, иначе «стало лучше» — мнение
 
 ## Decisions so far
@@ -35,6 +35,8 @@
 - [T7 — Task: Vault robustness and Skill packaging](tickets/T7-vault-robustness-and-skill-packaging.md) — ✅ vault root: env → walk-up → cwd (якорь по `__file__` убран); канонический вызов CLI в скилле; `skills/hypersearch/SKILL.md` + frontmatter + симлинк в `~/.agents/skills/`; построчный парсер frontmatter; 38 тестов.
 
 - [T9 — Design: Full-text-at-fetch contract](tickets/T9-full-text-at-fetch-contract.md) — ✅ body при первом fetch; текст на диск, не через контекст оркестратора; `body_status` (full/partial/empty/paywall/error); фаза 3 без re-crawl; light-tier draft только при ≥60% `full`. Замер: старый корпус — медиана 24 слова на заметку.
+
+- [T14 — Task: Full-text write path](tickets/T14-full-text-write-path.md) — ✅ `vault add --content -` (stdin) + `--body-status`; `body_status` в frontmatter без изменения схемы SQLite; фазы 2/3 и Gate Check переписаны под контракт; 43 теста.
 
 ## Not yet specified
 

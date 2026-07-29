@@ -1,7 +1,7 @@
 """CLI entry point for hypersearch vault management.
 
 Usage:
-    hypersearch vault add <title> <content> [--url <url>] [--source-type <type>]
+    hypersearch vault add <title> --content <content> [--url <url>] [--source-type <type>] [--body-status <status>]
     hypersearch vault search <query> [--ranked] [--include-body] [-n <limit>]
     hypersearch vault list [-n <limit>]
     hypersearch vault show <id>
@@ -18,12 +18,17 @@ from hypersearch.vault import VaultSearch, VaultStore
 
 
 def cmd_add(args: argparse.Namespace) -> None:
+    content = args.content
+    if content == "-":
+        content = sys.stdin.read()
+
     store = VaultStore()
     note_id = store.add_note(
         title=args.title,
-        content=args.content,
+        content=content,
         url=getattr(args, 'url', None),
         source_type=getattr(args, 'source_type', 'web'),
+        body_status=getattr(args, 'body_status', None),
     )
     store.close()
     print(json.dumps({"id": note_id, "status": "created"}))
@@ -91,9 +96,15 @@ def main() -> None:
     # vault add
     p_add = vsub.add_parser("add", help="Add a note to the vault")
     p_add.add_argument("title")
-    p_add.add_argument("--content", required=True, help="Note body (markdown)")
+    p_add.add_argument("--content", required=True, help="Note body (markdown); use - to read from stdin")
     p_add.add_argument("--url")
     p_add.add_argument("--source-type", default="web")
+    p_add.add_argument(
+        "--body-status",
+        default=None,
+        choices=["full", "partial", "empty", "paywall", "error"],
+        help="Override computed body status",
+    )
 
     # vault search
     p_search = vsub.add_parser("search", help="Full-text search")

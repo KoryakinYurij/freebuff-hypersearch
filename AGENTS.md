@@ -14,7 +14,7 @@ uv run ruff check src/    # линтер (0 issues = ok)
 uv run pytest tests/ -v   # тесты (пока нет — добавить)
 ```
 
-Точка входа vault CLI: `uv run hypersearch vault {add,search,list,show,sync,graph-hubs,backlinks}`.
+Точка входа vault CLI: `uv run --directory <project> hypersearch vault {add,search,list,show,sync,graph-hubs,backlinks}`. Полный текст записывается только через stdin: `hypersearch vault add "<title>" --content - < file.txt`.
 
 ## Technology Stack & Constraints
 
