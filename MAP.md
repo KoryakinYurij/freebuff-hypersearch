@@ -10,12 +10,13 @@
 
 - **Язык:** Python 3.12 с `uv`, src-layout `src/hypersearch/`
 - **Vault:** markdown = truth, SQLite FTS5 = cache; shared `notes/` + isolated `runs/<tag>/` (решение — в открытых design-тикетах)
-- **Скилл:** цель — `.agents/skills/hypersearch/` (router + phase files); плоский `skills/hypersearch.md` — legacy MVP
+- **Скилл:** `skills/hypersearch/SKILL.md` в репозитории; `~/.agents/skills/hypersearch` — симлинк на него (T7). Phase files добавит T13
 - **Оркестратор:** Buffy (DeepSeek v4 Pro); сбор — `researcher_web` / `researcher_docs`; thinker — Gemini
-- **CLI:** `uv run hypersearch vault …`; ship-gate — `hypersearch verify` (design)
+- **CLI:** `uv run --directory <project> hypersearch …` (канонический, T7) либо `HYPERSEARCH_VAULT_DIR`; ship-gate — `hypersearch verify` (design)
 - **Консультации:** wayfinder, prototype, grilling, writing-great-skills
 - **Wayfinder mode:** chart decisions first; execution tickets only after their design blockers close. One ticket per session when working the map.
-- **Порядок frontier (рекомендуемый):** T7 → T8 ∥ T9 → T10 / T11 / T12 → T13
+- **Порядок frontier (рекомендуемый):** ~~T7~~ ✅ → T9 → T8 → T11 → T12 → T10 → T13. T9 первым: он блокирует три тикета (T10/T11/T12) и лечит реальный дефект качества из T5 (draft по сниппетам)
+- **Регрессия:** запрос из T5 — эталонный. Любое изменение пайплайна проверяется повторным прогоном на нём, иначе «стало лучше» — мнение
 
 ## Decisions so far
 
@@ -30,6 +31,8 @@
 - [T5 — Task: E2E first run](tickets/T5-e2e-first-run.md) — ✅ light tier RAG vs FT; 23 sources; FTS sync bugfixes; artifacts under flat `vault/*.md`.
 
 - [T6 — Task: pytest tests](tickets/T6-pytest-tests.md) — ✅ 29 tests store+search; ranked BM25×quality fix.
+
+- [T7 — Task: Vault robustness and Skill packaging](tickets/T7-vault-robustness-and-skill-packaging.md) — ✅ vault root: env → walk-up → cwd (якорь по `__file__` убран); канонический вызов CLI в скилле; `skills/hypersearch/SKILL.md` + frontmatter + симлинк в `~/.agents/skills/`; построчный парсер frontmatter; 38 тестов.
 
 ## Not yet specified
 

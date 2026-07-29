@@ -39,7 +39,9 @@ src/hypersearch/
 └── cli.py          # CLI: hypersearch vault {add,search,list,sync,show}
 
 skills/
-└── hypersearch.md  # Skill Definition — инструкции для Buffy
+└── hypersearch/
+    └── SKILL.md    # Skill Definition — инструкции для Buffy
+                    # (~/.agents/skills/hypersearch — симлинк сюда)
 
 vault/notes/        # Markdown-заметки с YAML frontmatter
 ```

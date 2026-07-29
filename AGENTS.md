@@ -22,7 +22,7 @@ uv run pytest tests/ -v   # тесты (пока нет — добавить)
 - **Vault:** SQLite FTS5 (standalone, не external content) + markdown с YAML frontmatter. Markdown = source of truth, SQLite = кеш для поиска.
 - **Зависимости:** ноль внешних — нет PyYAML, нет pymupdf. Всё на stdlib + sqlite3.
 - **Структура:** `src-layout` (`src/hypersearch/`). CLI — `cli.py`. Vault — `vault/store.py` + `vault/search.py`.
-- **Скилл:** `skills/hypersearch.md` — Skill Definition Format (инструкции для Buffy/агента-оркестратора).
+- **Скилл:** `skills/hypersearch/SKILL.md` — Skill Definition Format (инструкции для Buffy/агента-оркестратора). Обнаружение — через симлинк `~/.agents/skills/hypersearch`.
 
 ## Coding Conventions
 
@@ -37,7 +37,7 @@ uv run pytest tests/ -v   # тесты (пока нет — добавить)
 
 - **Не редактируй vault/index.db вручную** — это кеш, перестраивается через `sync`.
 - **Не добавляй внешних зависимостей** без тикета в wayfinder.
-- **Не меняй skills/hypersearch.md** без прогона через wayfinder — это контракт между скиллом и агентом-оркестратором.
+- **Не меняй skills/hypersearch/SKILL.md** без прогона через wayfinder — это контракт между скиллом и агентом-оркестратором.
 - **vault/notes/ и vault/*.db** — в .gitignore. Не коммить.
 
 ## Project Management (Wayfinder)

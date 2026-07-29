@@ -4,6 +4,7 @@ Markdown files in vault/notes/ are the source of truth.
 SQLite is a cache, fully rebuildable via `sync`.
 """
 
+import os
 import sqlite3
 import uuid
 from datetime import UTC, datetime
@@ -11,12 +12,20 @@ from pathlib import Path
 
 
 def _vault_root() -> Path:
-    """Resolve vault root from project root or CWD."""
-    for anchor in [Path(__file__).parent.parent.parent.parent, Path.cwd()]:
-        candidate = anchor / "vault"
-        if candidate.exists():
-            return candidate
-    return Path.cwd() / "vault"
+    """Resolve vault root via env var, parent walk-up, or CWD fallback."""
+    env_val = os.getenv("HYPERSEARCH_VAULT_DIR")
+    if env_val:
+        return Path(env_val).expanduser()
+
+    cwd = Path.cwd()
+    for level in [cwd, *cwd.parents]:
+        vault_cand = level / "vault"
+        if vault_cand.is_dir():
+            return vault_cand
+        if (level / "pyproject.toml").exists():
+            return vault_cand
+
+    return cwd / "vault"
 
 
 class VaultStore:
@@ -200,17 +209,23 @@ class VaultStore:
 
     @staticmethod
     def _parse_frontmatter(text: str) -> dict:
-        """Crude YAML frontmatter parse — avoids PyYAML dependency for MVP."""
+        """Line-by-line YAML frontmatter parse without external dependencies."""
         result: dict = {"body": text}
-        if not text.startswith("---"):
+        lines = text.split("\n")
+        if not lines or lines[0].rstrip() != "---":
             return result
 
-        parts = text.split("---", 2)
-        if len(parts) < 3:
+        closing_idx = -1
+        for i in range(1, len(lines)):
+            if lines[i].rstrip() == "---":
+                closing_idx = i
+                break
+
+        if closing_idx == -1:
             return result
 
-        result["body"] = parts[2].strip()
-        for line in parts[1].strip().split("\n"):
+        result["body"] = "\n".join(lines[closing_idx + 1 :]).strip()
+        for line in lines[1:closing_idx]:
             line = line.strip()
             if ":" in line:
                 key, _, val = line.partition(":")

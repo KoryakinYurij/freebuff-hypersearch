@@ -1,3 +1,8 @@
+---
+name: hypersearch
+description: Deep research pipeline for Freebuff — decompose a research query into atomic questions, sweep sources in parallel, analyse, draft, critique, patch, and persist every source into a SQLite+markdown vault. Use for deep research, literature reviews, comparative analysis, and any request needing synthesis across many sources.
+---
+
 # hypersearch — Deep Research Skill for Freebuff
 
 Адаптированный аналог [Hyperresearch](https://github.com/jordan-gibbs/hyperresearch) под экосистему Freebuff.
@@ -7,6 +12,18 @@
 Пользователь просит глубокое исследование темы, сравнительный анализ, обзор литературы, или любой запрос, требующий сбора и синтеза множества источников.
 
 **Триггеры:** «исследуй», «сделай deep research», «собери источники по», «напиши обзор», «что известно о», «сравни подходы к».
+
+## Вызов CLI
+
+Все команды vault в этом скилле выполняются так, из любой рабочей директории:
+
+```bash
+uv run --directory /home/fixedius/projects/hypersearch hypersearch <команда>
+```
+
+Флага `--cwd` у CLI нет. Альтернатива, если бинарь установлен в PATH: задай путь к хранилищу через переменную окружения `HYPERSEARCH_VAULT_DIR=/home/fixedius/projects/hypersearch/vault`.
+
+Ниже по тексту эта преамбула сокращена до `hypersearch <команда>` — подставляй полную форму при запуске.
 
 ## Принципы
 
@@ -44,7 +61,7 @@
 4. Дедуплицировать источники по URL
 5. Сохранить каждый источник как vault-заметку через `basher`:
    ```
-   uv run hypersearch vault add "<title>" --content "<initial snippet>" --url "<url>"
+   hypersearch vault add "<title>" --content "<initial snippet>" --url "<url>"
    ```
 
 **Инструменты:** `spawn_agents` (researcher_web × N, researcher_docs × M), `basher`
@@ -150,7 +167,7 @@
 **Цель:** Убедиться, что все источники в vault, синхронизировать индексы.
 
 **Действия:**
-1. `uv run hypersearch vault sync` — перестроить SQLite индекс
+1. `hypersearch vault sync` — перестроить SQLite индекс
 2. Проверить, что все citation links из `final_report.md` ведут на существующие vault-заметки
 3. Удалить дубликаты источников
 4. Сохранить `final_report.md` в vault как заметку (для будущих сессий)
@@ -165,18 +182,18 @@
 
 ```bash
 # Добавить источник
-uv run hypersearch vault add "Title" --content "content..." --url "https://..."
+hypersearch vault add "Title" --content "content..." --url "https://..."
 
 # Поиск
-uv run hypersearch vault search "quantum error correction" --ranked
-uv run hypersearch vault search "neural networks" --include-body -n 10
+hypersearch vault search "quantum error correction" --ranked
+hypersearch vault search "neural networks" --include-body -n 10
 
 # Просмотр
-uv run hypersearch vault list -n 30
-uv run hypersearch vault show <id>
+hypersearch vault list -n 30
+hypersearch vault show <id>
 
 # Синхронизация
-uv run hypersearch vault sync
+hypersearch vault sync
 ```
 
 ## Качество источников (quality_score)
@@ -215,7 +232,7 @@ uv run hypersearch vault sync
 ## Важно
 
 - **Не блокируй пользователя.** Если фаза занимает > 5 минут — покажи промежуточный результат и спроси, продолжать ли.
-- **Vault переиспользуется.** Перед фазой 2 всегда проверяй `uv run hypersearch vault search "<query>"` — возможно, ответ уже есть в vault.
+- **Vault переиспользуется.** Перед фазой 2 всегда проверяй `hypersearch vault search "<query>"` — возможно, ответ уже есть в vault.
 - **Эскалация.** Если натыкаешься на paywall/CAPTCHA — сообщи пользователю, не пытайся обойти.
 
 ## Пример сессии (light tier)
