@@ -15,7 +15,8 @@
 - **CLI:** `uv run --directory <project> hypersearch …` (канонический, T7) либо `HYPERSEARCH_VAULT_DIR`; ship-gate — `hypersearch verify` (design)
 - **Консультации:** wayfinder, prototype, grilling, writing-great-skills
 - **Wayfinder mode:** chart decisions first; execution tickets only after their design blockers close. One ticket per session when working the map.
-- **Порядок frontier (рекомендуемый):** ~~T7~~ ✅ → ~~T9~~ ✅ → ~~T14~~ ✅ → T8 → T11 → T12 → T10 → T13
+- **Порядок frontier (рекомендуемый):** ~~T7~~ ✅ → ~~T9~~ ✅ → ~~T14~~ ✅ → **T15** → T8 → T11 → T12 → T10 → T13. T15 вперёд: без него фаза 2 не реализуема, а значит и регрессионный прогон не запустить
+- **Подтверждено живьём (Buffy, 2026-07-29):** `researcher_web` возвращает читаемый полный текст статьи, а не сниппет. Открытый вопрос — маршрут этого текста мимо контекста оркестратора (T15)
 - **Регрессия:** запрос из T5 — эталонный. Любое изменение пайплайна проверяется повторным прогоном на нём, иначе «стало лучше» — мнение
 
 ## Decisions so far
