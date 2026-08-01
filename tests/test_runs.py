@@ -127,6 +127,74 @@ class TestRunStatus:
         rm.close()
 
 
+class TestRunTrack:
+    """RunManager.track — phase / source_ids updates (T19)."""
+
+    def _active_run(self, tmp_vault, monkeypatch, topic="Track Topic"):
+        monkeypatch.setattr("hypersearch.vault.runs._vault_root", lambda: tmp_vault)
+        rm = RunManager()
+        rm.init_run(topic)
+        return rm
+
+    def test_updates_phase(self, tmp_vault, monkeypatch):
+        rm = self._active_run(tmp_vault, monkeypatch)
+        result = rm.track(phase="sweep")
+        assert result["phase"] == "sweep"
+
+        # Persisted to disk
+        status = rm.status()
+        assert status["phase"] == "sweep"
+        rm.close()
+
+    def test_adds_source_ids(self, tmp_vault, monkeypatch):
+        rm = self._active_run(tmp_vault, monkeypatch)
+        result = rm.track(add_sources=["aaa111", "bbb222"])
+        assert result["source_ids"] == ["aaa111", "bbb222"]
+        rm.close()
+
+    def test_deduplicates_source_ids(self, tmp_vault, monkeypatch):
+        rm = self._active_run(tmp_vault, monkeypatch)
+        rm.track(add_sources=["aaa111", "bbb222"])
+        result = rm.track(add_sources=["aaa111", "ccc333"])
+        assert result["source_ids"] == ["aaa111", "bbb222", "ccc333"]
+        rm.close()
+
+    def test_phase_and_sources_together(self, tmp_vault, monkeypatch):
+        rm = self._active_run(tmp_vault, monkeypatch)
+        result = rm.track(phase="analysis", add_sources=["aaa111"])
+        assert result["phase"] == "analysis"
+        assert result["source_ids"] == ["aaa111"]
+        rm.close()
+
+    def test_no_flags_raises(self, tmp_vault, monkeypatch):
+        rm = self._active_run(tmp_vault, monkeypatch)
+        with pytest.raises(ValueError, match="At least one of"):
+            rm.track()
+        rm.close()
+
+    def test_unknown_phase_raises(self, tmp_vault, monkeypatch):
+        rm = self._active_run(tmp_vault, monkeypatch)
+        with pytest.raises(ValueError, match="Unknown phase"):
+            rm.track(phase="bogus")
+        rm.close()
+
+    def test_no_active_run_raises(self, tmp_vault, monkeypatch):
+        monkeypatch.setattr("hypersearch.vault.runs._vault_root", lambda: tmp_vault)
+        rm = RunManager()
+        with pytest.raises(ValueError, match="No active run"):
+            rm.track(phase="sweep")
+        rm.close()
+
+    def test_broken_symlink_raises(self, tmp_vault, monkeypatch):
+        monkeypatch.setattr("hypersearch.vault.runs._vault_root", lambda: tmp_vault)
+        rm = RunManager()
+        result = rm.init_run("Broken Track")
+        shutil.rmtree(tmp_vault / "runs" / result["run_id"])  # break _current target
+        with pytest.raises(ValueError, match="broken"):
+            rm.track(phase="sweep")
+        rm.close()
+
+
 class TestCliRunContract:
     """CLI-level regression: duplicate init must exit non-zero (T8)."""
 
@@ -154,3 +222,42 @@ class TestCliRunContract:
         cli.main()
         out = capsys.readouterr().out
         assert "No active run" in out
+
+    def test_track_updates_phase_and_sources(self, tmp_vault, monkeypatch, capsys):
+        """run track persists phase + source ids end-to-end via CLI (T19)."""
+        monkeypatch.setattr("hypersearch.vault.runs._vault_root", lambda: tmp_vault)
+        from hypersearch import cli
+
+        monkeypatch.setattr(sys, "argv", ["hypersearch", "run", "init", "Track CLI"])
+        cli.main()
+
+        monkeypatch.setattr(
+            sys, "argv", ["hypersearch", "run", "track", "--phase", "sweep", "--add-source", "abc123"]
+        )
+        cli.main()
+        out = capsys.readouterr().out
+        assert '"phase": "sweep"' in out
+        assert "abc123" in out
+
+    def test_track_no_flags_exits_nonzero(self, tmp_vault, monkeypatch, capsys):
+        """run track without flags must be an error at CLI level (T19)."""
+        monkeypatch.setattr("hypersearch.vault.runs._vault_root", lambda: tmp_vault)
+        from hypersearch import cli
+
+        monkeypatch.setattr(sys, "argv", ["hypersearch", "run", "init", "Track No Flags"])
+        cli.main()
+
+        monkeypatch.setattr(sys, "argv", ["hypersearch", "run", "track"])
+        with pytest.raises(SystemExit) as excinfo:
+            cli.main()
+        assert excinfo.value.code == 2
+
+    def test_track_no_active_run_exits_nonzero(self, tmp_vault, monkeypatch, capsys):
+        """run track without an active run must exit non-zero (T19)."""
+        monkeypatch.setattr("hypersearch.vault.runs._vault_root", lambda: tmp_vault)
+        from hypersearch import cli
+
+        monkeypatch.setattr(sys, "argv", ["hypersearch", "run", "track", "--phase", "sweep"])
+        with pytest.raises(SystemExit) as excinfo:
+            cli.main()
+        assert excinfo.value.code == 2

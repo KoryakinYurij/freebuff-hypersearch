@@ -46,10 +46,12 @@
 
 - [T8 — Design: Run isolation layout](tickets/T8-run-isolation-layout.md) — ✅ `hypersearch run init "Topic"` → `vault/runs/<YYYY-MM-DD>_<slug>/` + `manifest.json` + `query.md` + `plan.md`; `hypersearch run status` (фаза, артефакты, source_ids); `vault/runs/_current` symlink; защита от повторного `init` с тем же slug; `status` не падает на битых симлинках/JSON.
 
+- [T19 — Task: Run track + session protocol](tickets/T19-run-track-and-session-protocol.md) — ✅ `hypersearch run track --phase <name> [--add-source <id> ...]` обновляет `manifest.phase`/`source_ids` (валидация фаз, дедуп id, exit 2 на ошибки); SKILL.md описывает протокол границ сессий (HANDOFF.md + resume между фазами); 84 теста.
+
 ## Not yet specified
 
 - **Full-tier parallel caps** — batch sizes for analysis/critics после T10 (сколько источников / spawn_agents за волну, чтобы субагенты не упирались в лимиты).
-- **Resume semantics** — partial re-entry mid-phase vs only phase boundaries (зависит от manifest в T8).
+- **Resume semantics (mid-phase)** — границы сессий закрыты T19 (HANDOFF.md + resume между фазами); partial re-entry посреди фазы остаётся отложенным.
 - **LLM cite-check** — skeptical binding check поверх structural `verify` (после T12).
 - **Semantic search** — voyage/openai embeddings, optional.
 - **PDF extraction** — pymupdf для arXiv/NBER/SSRN.

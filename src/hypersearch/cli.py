@@ -11,6 +11,7 @@ Usage:
     hypersearch vault backlinks <id>
     hypersearch run init <topic>
     hypersearch run status
+    hypersearch run track [--phase <phase>] [--add-source <id> ...]
 """
 
 import argparse
@@ -18,7 +19,7 @@ import json
 import sys
 
 from hypersearch.vault import VaultSearch, VaultStore
-from hypersearch.vault.runs import RunManager
+from hypersearch.vault.runs import PHASES, RunManager
 
 
 def cmd_add(args: argparse.Namespace) -> None:
@@ -180,6 +181,16 @@ def main() -> None:
 
     rsub.add_parser("status", help="Show current run status")
 
+    p_track = rsub.add_parser("track", help="Update active run state (phase, source_ids)")
+    p_track.add_argument("--phase", choices=PHASES, help="Advance to pipeline phase")
+    p_track.add_argument(
+        "--add-source",
+        action="append",
+        dest="add_sources",
+        metavar="ID",
+        help="Add a source id to the run manifest (repeatable, deduplicated)",
+    )
+
     args = parser.parse_args()
 
     if args.command == "run":
@@ -193,6 +204,15 @@ def main() -> None:
                 sys.exit(2)
         elif args.run_command == "status":
             result = rman.status()
+            print(json.dumps(result, indent=2, ensure_ascii=False))
+            rman.close()
+        elif args.run_command == "track":
+            try:
+                result = rman.track(phase=args.phase, add_sources=args.add_sources)
+            except ValueError as e:
+                rman.close()
+                print(json.dumps({"error": str(e)}), file=sys.stderr)
+                sys.exit(2)
             print(json.dumps(result, indent=2, ensure_ascii=False))
             rman.close()
         else:
