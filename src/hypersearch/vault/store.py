@@ -5,6 +5,7 @@ SQLite is a cache, fully rebuildable via `sync`.
 """
 
 import os
+import re
 import sqlite3
 import uuid
 from datetime import UTC, datetime
@@ -88,8 +89,19 @@ class VaultStore:
         tags: list[str] | None = None,
         claims: list[str] | None = None,
         quality_score: float = 0.5,
+        force: bool = False,
     ) -> str:
         """Create a markdown note + index it. Returns note id."""
+        # URL dedup check
+        if url and not force:
+            existing = self.conn.execute(
+                "SELECT id FROM notes WHERE url = ?", (url,)
+            ).fetchone()
+            if existing:
+                raise ValueError(
+                    f"URL already in vault as note {existing[0]!r}. Use --force to add anyway."
+                )
+
         note_id = uuid.uuid4().hex[:12]
         now = datetime.now(UTC).isoformat()
 
@@ -148,12 +160,99 @@ class VaultStore:
         self.conn.commit()
         return note_id
 
-    def get_note(self, note_id: str) -> dict | None:
-        """Read a note by id."""
+    def get_note(self, note_id: str, *, include_body: bool = False) -> dict | None:
+        """Read a note by id.
+
+        If include_body=True, reads the body from the markdown file and
+        includes it under the 'body' key.
+        """
         row = self.conn.execute(
             "SELECT * FROM notes WHERE id = ?", (note_id,)
         ).fetchone()
-        return dict(row) if row else None
+        if row is None:
+            return None
+        result = dict(row)
+        if include_body:
+            parsed = self._read_frontmatter_for_body(result["file_path"])
+            if parsed:
+                result["body"] = parsed.get("body", "")
+                result["body_status"] = parsed.get("body_status", "")
+        return result
+
+    def _read_frontmatter_for_body(self, rel_path: str) -> dict | None:
+        """Read body text and body_status from a markdown note file."""
+        full_path = self.root.parent / rel_path
+        if not full_path.exists():
+            return None
+        text = full_path.read_text(encoding="utf-8")
+        return self._parse_frontmatter(text)
+
+    def update_note(
+        self,
+        note_id: str,
+        *,
+        quality_score: float | None = None,
+        body_status: str | None = None,
+    ) -> bool:
+        """Update note metadata. Returns True if note found.
+
+        quality_score is written to SQLite + markdown frontmatter.
+        body_status is written to markdown frontmatter only (no SQLite column).
+        At least one of quality_score or body_status must be provided.
+        """
+        if quality_score is None and body_status is None:
+            return False  # nothing to update
+        note = self.get_note(note_id)
+        if note is None:
+            return False
+
+        file_path = self.root.parent / note["file_path"]
+        text = file_path.read_text(encoding="utf-8")
+
+        if quality_score is not None:
+            self.conn.execute(
+                "UPDATE notes SET quality_score = ? WHERE id = ?",
+                (quality_score, note_id),
+            )
+            text = self._replace_frontmatter_field(text, "quality_score", str(quality_score))
+
+        if body_status is not None:
+            text = self._replace_frontmatter_field(text, "body_status", f'"{body_status}"')
+
+        file_path.write_text(text, encoding="utf-8")
+        self.conn.commit()
+        return True
+
+    @staticmethod
+    def _replace_frontmatter_field(text: str, field: str, value: str) -> str:
+        """Replace a frontmatter field value in markdown text.
+
+        Handles both quoted and unquoted values. Appends the field
+        before the closing '---' if it doesn't exist.
+        """
+        lines = text.split("\n")
+        in_fm = False
+        closing_idx = -1
+        for i, line in enumerate(lines):
+            stripped = line.strip()
+            if stripped == "---":
+                if not in_fm:
+                    in_fm = True
+                else:
+                    closing_idx = i
+                    break
+        if closing_idx == -1:
+            return text
+
+        for i in range(1, closing_idx):
+            if re.match(rf"^{re.escape(field)}:\s*", lines[i].strip()):
+                indent = len(lines[i]) - len(lines[i].lstrip())
+                lines[i] = " " * indent + f"{field}: {value}"
+                return "\n".join(lines)
+
+        # Field not found — insert before closing ---
+        lines.insert(closing_idx, f"{field}: {value}")
+        return "\n".join(lines)
 
     def list_notes(self, limit: int = 50) -> list[dict]:
         """List recent notes."""

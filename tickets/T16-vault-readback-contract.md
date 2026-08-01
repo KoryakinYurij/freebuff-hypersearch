@@ -3,7 +3,7 @@
 > **Labels:** `wayfinder:task`
 >
 > **Assigned to:** —
-> **Status:** 📋 open
+> **Status:** ✅ closed
 >
 > **Blocked by:** —
 > **Blocks:** [T8 — Design: Run isolation layout](T8-run-isolation-layout.md) (частично — фаза 3 не исполнима без read-back)
@@ -32,4 +32,12 @@
 
 ## Resolution
 
-_(open)_
+**Реализовано 2026-07-31.**
+
+1. **`show --body`** — отдельный флаг, не раздувает вывод. Тело берётся из markdown-файла (`file_path`), не из FTS (файл = source of truth). `get_note(include_body=True)` возвращает и `body`, и `body_status` из frontmatter.
+2. **`vault update`** — обновляет `quality_score` (SQLite + frontmatter) и/или `body_status` (только frontmatter, колонки в SQLite нет). Без флагов — ошибка. Не меняет `id`, `url`, тело. Claims пока пишутся в run-артефакт, не в заметку (развязывает T11).
+3. **Дедупликация по URL** — `add_note` проверяет URL перед созданием, выбрасывает `ValueError` если уже есть; `--force` позволяет дубль. Уникальный индекс на `url` в SQLite не добавлен (оставлено на уровне приложения).
+
+**Тесты:** 18 новых в `tests/test_update.py` (show --body, update, dedup). Тесты T8 — в `tests/test_runs.py`. Всего 76 (включая edge-case регрессии из аудита T8/T16), все зелёные.
+
+**Скилл:** SKILL.md обновлён — `vault show --body` и `vault update` вместо несуществовавших команд.

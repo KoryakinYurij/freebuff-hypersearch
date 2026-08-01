@@ -1,10 +1,11 @@
 """CLI entry point for hypersearch vault management.
 
 Usage:
-    hypersearch vault add <title> --content <content> [--url <url>] [--source-type <type>] [--body-status <status>]
+    hypersearch vault add <title> --content <content> [--url <url>] [--source-type <type>] [--body-status <status>] [--force]
     hypersearch vault search <query> [--ranked] [--include-body] [-n <limit>]
     hypersearch vault list [-n <limit>]
-    hypersearch vault show <id>
+    hypersearch vault show <id> [--body]
+    hypersearch vault update <id> [--quality-score <float>] [--body-status <status>]
     hypersearch vault sync
     hypersearch vault graph hubs
     hypersearch vault backlinks <id>
@@ -23,15 +24,21 @@ def cmd_add(args: argparse.Namespace) -> None:
         content = sys.stdin.read()
 
     store = VaultStore()
-    note_id = store.add_note(
-        title=args.title,
-        content=content,
-        url=getattr(args, 'url', None),
-        source_type=getattr(args, 'source_type', 'web'),
-        body_status=getattr(args, 'body_status', None),
-    )
-    store.close()
-    print(json.dumps({"id": note_id, "status": "created"}))
+    try:
+        note_id = store.add_note(
+            title=args.title,
+            content=content,
+            url=getattr(args, 'url', None),
+            source_type=getattr(args, 'source_type', 'web'),
+            body_status=getattr(args, 'body_status', None),
+            force=args.force,
+        )
+        store.close()
+        print(json.dumps({"id": note_id, "status": "created"}))
+    except ValueError as e:
+        store.close()
+        print(json.dumps({"error": str(e)}), file=sys.stderr)
+        sys.exit(2)
 
 
 def cmd_search(args: argparse.Namespace) -> None:
@@ -55,13 +62,31 @@ def cmd_list(args: argparse.Namespace) -> None:
 
 def cmd_show(args: argparse.Namespace) -> None:
     store = VaultStore()
-    note = store.get_note(args.id)
+    note = store.get_note(args.id, include_body=args.body)
     store.close()
     if note:
         print(json.dumps(note, indent=2, ensure_ascii=False))
     else:
         print(f"Note not found: {args.id}", file=sys.stderr)
         sys.exit(1)
+
+
+def cmd_update(args: argparse.Namespace) -> None:
+    if args.quality_score is None and args.body_status is None:
+        print(json.dumps({"error": "At least one of --quality-score or --body-status is required"}), file=sys.stderr)
+        sys.exit(2)
+
+    store = VaultStore()
+    ok = store.update_note(
+        args.id,
+        quality_score=args.quality_score,
+        body_status=args.body_status,
+    )
+    store.close()
+    if not ok:
+        print(f"Note not found: {args.id}", file=sys.stderr)
+        sys.exit(1)
+    print(json.dumps({"id": args.id, "status": "updated"}))
 
 
 def cmd_sync(_args: argparse.Namespace) -> None:
@@ -105,6 +130,7 @@ def main() -> None:
         choices=["full", "partial", "empty", "paywall", "error"],
         help="Override computed body status",
     )
+    p_add.add_argument("--force", action="store_true", help="Allow duplicate URLs")
 
     # vault search
     p_search = vsub.add_parser("search", help="Full-text search")
@@ -120,6 +146,16 @@ def main() -> None:
     # vault show
     p_show = vsub.add_parser("show", help="Show one note")
     p_show.add_argument("id")
+    p_show.add_argument("--body", action="store_true", help="Include body text from markdown file")
+
+    # vault update
+    p_update = vsub.add_parser("update", help="Update note metadata")
+    p_update.add_argument("id")
+    p_update.add_argument("--quality-score", type=float)
+    p_update.add_argument(
+        "--body-status",
+        choices=["full", "partial", "empty", "paywall", "error"],
+    )
 
     # vault sync
     vsub.add_parser("sync", help="Rebuild SQLite index from markdown")
@@ -143,6 +179,7 @@ def main() -> None:
         "search": cmd_search,
         "list": cmd_list,
         "show": cmd_show,
+        "update": cmd_update,
         "sync": cmd_sync,
         "graph-hubs": cmd_graph_hubs,
         "backlinks": cmd_backlinks,
