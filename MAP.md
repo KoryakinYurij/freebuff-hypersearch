@@ -15,9 +15,9 @@
 - **CLI:** `uv run --directory <project> hypersearch …` (канонический, T7) либо `HYPERSEARCH_VAULT_DIR`; ship-gate — `hypersearch verify` (design)
 - **Консультации:** wayfinder, prototype, grilling, writing-great-skills
 - **Wayfinder mode:** chart decisions first; execution tickets only after their design blockers close. One ticket per session when working the map.
-- **Порядок frontier (рекомендуемый):** ~~T7~~ ✅ → ~~T9~~ ✅ → ~~T14~~ ✅ → **T15** → T16 → T8 (минимальный) → вертикальный срез → T10 → T13 → T12 → T11. T15 вперёд: без него фаза 2 не реализуема, а значит и регрессионный прогон не запустить. T16 сразу за ним: фаза 3 ссылается на `vault show <id>` за телом и на несуществующий `vault update`. T11 и расширенная часть T12 заморожены до среза (2026-07-31) — надстройки над корпусом, которого пока нет
-- **Правило порядка:** сначала доказать транспорт данных (T15) и один сквозной прогон, потом качественные слои. Пока не показано, что тело обходит контекст оркестратора и читается обратно по id, любая надстройка строится на недоказанном фундаменте
-- **Подтверждено живьём (Buffy, 2026-07-29):** `researcher_web` возвращает читаемый полный текст статьи, а не сниппет. Открытый вопрос — маршрут этого текста мимо контекста оркестратора (T15)
+- **Порядок frontier (рекомендуемый):** ~~T7~~ ✅ → ~~T9~~ ✅ → ~~T14~~ ✅ → ~~T15~~ ✅ → ~~T16~~ ✅ → ~~T8~~ ✅ → **вертикальный срез** (researcher-web, максимум 3 источника на волну / 10 на run) → T10 → T13 → T12 → T11. T17 закрыт как capability proof, но AGY выбран только optional fallback; T18 не блокирует MVP и может выполняться после вертикального среза. T11 и расширенная часть T12 заморожены до среза (2026-07-31) — надстройки над корпусом, которого пока нет
+- **Правило порядка:** пользователь выбрал policy B: сначала доказать дешёвый transport path (researcher-web → bounded batch → vault) и один сквозной прогон; строгий context offloading через AGY не является обязательным MVP-критерием. Сначала измеряем реальный context/tool cost, затем решаем, нужен ли отдельный adapter.
+- **Подтверждено живьём (Buffy, 2026-07-29):** `researcher_web` возвращает читаемый полный текст статьи, а не сниппет. T15 зафиксировал MVP-маршрут через bounded parent-mediated batches; strict offload остаётся optional enhancement
 - **Регрессия:** запрос из T5 — эталонный. Любое изменение пайплайна проверяется повторным прогоном на нём, иначе «стало лучше» — мнение
 
 ## Decisions so far
@@ -39,6 +39,12 @@
 - [T9 — Design: Full-text-at-fetch contract](tickets/T9-full-text-at-fetch-contract.md) — ✅ body при первом fetch; текст на диск, не через контекст оркестратора; `body_status` (full/partial/empty/paywall/error); фаза 3 без re-crawl; light-tier draft только при ≥60% `full`. Замер: старый корпус — медиана 24 слова на заметку.
 
 - [T14 — Task: Full-text write path](tickets/T14-full-text-write-path.md) — ✅ `vault add --content -` (stdin) + `--body-status`; `body_status` в frontmatter без изменения схемы SQLite; фазы 2/3 и Gate Check переписаны под контракт; 43 теста.
+
+- [T17 — Research: Fetch-and-store boundary](tickets/T17-fetch-and-store-boundary.md) — ✅ `agy` runner независимо доказал `web fetch → full body → vault add → metadata-only response`; принятое решение — AGY только optional fallback, не основной sweep.
+
+- [T16 — Task: Vault read-back and update contract](tickets/T16-vault-readback-contract.md) — ✅ `vault show --body` (тело + `body_status` из markdown); `vault update <id> --quality-score X --body-status Y` (SQLite + frontmatter, no-op без флагов); URL-дедупликация в `vault add` с `--force`; `body_status` доступен через `get_note(include_body=True)`.
+
+- [T8 — Design: Run isolation layout](tickets/T8-run-isolation-layout.md) — ✅ `hypersearch run init "Topic"` → `vault/runs/<YYYY-MM-DD>_<slug>/` + `manifest.json` + `query.md` + `plan.md`; `hypersearch run status` (фаза, артефакты, source_ids); `vault/runs/_current` symlink; защита от повторного `init` с тем же slug; `status` не падает на битых симлинках/JSON.
 
 ## Not yet specified
 

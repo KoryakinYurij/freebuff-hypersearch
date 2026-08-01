@@ -55,20 +55,21 @@ uv run --directory /home/fixedius/projects/hypersearch hypersearch <команд
 **Цель:** Собрать как можно больше релевантных источников по всем подвопросам.
 
 **Действия:**
-1. Для КАЖДОГО atomic item сформировать 2–3 поисковых запроса (разные формулировки, разные углы)
-2. Спавнить `researcher_web` и `researcher_docs` ПАРАЛЛЕЛЬНО — по одному агенту на поисковый запрос. В задании каждому субагенту требовать **полный текст страницы**, а не сниппет
-3. Каждый субагент сам сохраняет источник в vault и возвращает в контекст оркестратора **только** `id`, `title`, `url`, `word_count`, `body_status`. Полный текст в контекст оркестратора не возвращается — иначе фаза 2 переполнит контекст и к фазе 5 процедуры будут потеряны
-4. Запись тела — через stdin, не через аргумент. Субагент пишет полученный текст в файл, затем:
+1. Для КАЖДОГО atomic item сформировать 2–3 поисковых запроса (разные формулировки, разные углы).
+2. Работать bounded waves: для первого MVP запускать не более **3 `researcher_web`/`researcher_docs` источников на волну** и не более **10 источников на run**. Не запускать следующую волну, пока текущая не сохранена и проверена.
+3. В задании каждому субагенту требовать **полный текст страницы**, а не сниппет. Полный текст неизбежно проходит через контекст Buffy — это принятый MVP-компромисс, а не context-offloading.
+4. После возврата каждого источника Buffy сразу пишет body через stdin, не через аргумент:
    ```bash
    hypersearch vault add "<title>" --content - --url "<url>" --source-type <type> < /tmp/hs_fetch.txt
    ```
-   Передавать текст статьи внутри `--content "..."` запрещено: он рвётся на первой же кавычке
-5. Если полный текст не пришёл — сохранять заметку с явным статусом: `--body-status paywall`, `--body-status error` или `--body-status empty`. Источник остаётся в vault как след попытки
-6. Дедуплицировать источники по URL
+   Передавать текст статьи внутри `--content "..."` запрещено: он рвётся на первой же кавычке. После записи проверить `id`, `word_count`, `body_status`.
+5. Если полный текст не пришёл — сохранять заметку с явным статусом: `--body-status paywall`, `--body-status error` или `--body-status empty`. Источник остаётся в vault как след попытки.
+6. AGY **не использовать для обычного sweep**. Разрешён только как opt-in fallback для критичного источника со статусом `empty`, `paywall` или `error`, если пользовательская resource policy допускает расход AGY. Результат AGY также должен записываться через stdin и возвращать только metadata.
+7. Дедуплицировать источники по URL.
 
-**Инструменты:** `spawn_agents` (researcher_web × N, researcher_docs × M), `write_file`, `basher`
+**Инструменты:** `spawn_agents` (bounded waves: максимум 3 источника), `write_file`, `basher`; `agy` — только opt-in fallback для критичного источника
 
-**Результат:** 20–80 vault-заметок с источниками
+**Результат:** до 10 vault-заметок в MVP-run; расширять лимит только после вертикального среза и измерения context/tool cost
 
 ---
 
@@ -77,13 +78,13 @@ uv run --directory /home/fixedius/projects/hypersearch hypersearch <команд
 **Цель:** Глубоко прочитать и переварить каждый источник.
 
 **Действия:**
-1. **Повторный `read_url` по источникам, уже лежащим в vault с телом, запрещён.** Тело берётся из vault: `hypersearch vault show <id>`. Фаза 2 уже заплатила за фетч
+1. **Повторный `read_url` по источникам, уже лежащим в vault с телом, запрещён.** Тело берётся из vault: `hypersearch vault show <id> --body`. Фаза 2 уже заплатила за фетч.
 2. `read_url` допустим только для заметок со статусом `empty` или `error` — одна попытка добора, после неё статус фиксируется окончательно
 3. Для каждого источника со статусом `full` или `partial`: извлечь ключевые утверждения (claims), аргументы, цитаты, контекст; оценить качество (authority, recency, bias)
-4. Обновить vault-заметки: добавить claims и quality_score в frontmatter
+4. Обновить vault-заметки через `hypersearch vault update <id> --quality-score X --body-status Y`; claims пока писать в run-артефакт (развязывает T11)
 5. Для длинных источников (>5000 слов) — спавнить `thinker_with_files_gemini` для глубокого анализа
 
-**Инструменты:** `read_files`, `write_file`, `basher` (vault show / vault update), `read_url` (только для добора `empty`/`error`)
+**Инструменты:** `read_files`, `write_file`, `basher` (vault show --body / vault update), `read_url` (только для добора `empty`/`error`)
 
 **Результат:** Обогащённые vault-заметки с claims и quality scores
 
@@ -183,7 +184,8 @@ uv run --directory /home/fixedius/projects/hypersearch hypersearch <команд
 
 ```bash
 # Добавить источник
-hypersearch vault add "Title" --content "content..." --url "https://..."
+hypersearch vault add "Title" --content - --url "https://..." < body.txt
+hypersearch vault add "Title" --content - --url "https://..." --force < body.txt  # дубликат
 
 # Поиск
 hypersearch vault search "quantum error correction" --ranked
@@ -192,9 +194,18 @@ hypersearch vault search "neural networks" --include-body -n 10
 # Просмотр
 hypersearch vault list -n 30
 hypersearch vault show <id>
+hypersearch vault show <id> --body  # с телом
+
+# Обновление
+hypersearch vault update <id> --quality-score 0.85
+hypersearch vault update <id> --body-status full
 
 # Синхронизация
 hypersearch vault sync
+
+# Запуски
+hypersearch run init "My Research Topic"
+hypersearch run status
 ```
 
 ## Качество источников (quality_score)
@@ -247,7 +258,7 @@ hypersearch vault sync
 
 Buffy:
 1. Decompose: 3 atomic items (определение RAG, архитектура, сравнение с fine-tuning)
-2. Width sweep: 6 researcher_web + 2 researcher_docs → 25 vault-заметок
+2. Width sweep: bounded waves по 3 источника, максимум 10 заметок в MVP-run; AGY только при явном opt-in fallback
 3. [light: skip analysis, skip contradictions]
 4. Draft: синтез из 25 источников → draft.md с citation links
 5. [light: skip critique, skip patch]

@@ -6,7 +6,7 @@
 > **Status:** ✅ closed
 >
 > **Blocked by:** —
-> **Blocks:** [T10 — Design: Progressive disclosure skill pack](T10-progressive-disclosure-skill-pack.md), [T11 — Design: Claims storage contract](T11-claims-storage-contract.md), [T12 — Design: Ship gate / verify CLI](T12-ship-gate-verify-cli.md)
+> **Blocks:** [T10 — Design: Progressive disclosure skill pack](T10-progressive-disclosure-skill-pack.md), [T11 — Design: Claims storage contract](T11-claims-storage-contract.md), [T12 — Design: Ship gate / verify CLI](T12-ship-gate-verify-cli.md) — subject to the accepted MVP transport policy in T15
 
 ## Question
 
@@ -35,17 +35,19 @@ Vault после T5: 26 заметок, `word_count` min 7 / медиана 24 /
 
 1. **Body при первом успешном fetch.** Заметка без тела — брак, а не «заготовка». Второго прохода за телом не предусмотрено.
 2. **Фетчит `researcher_web`** — он умеет возвращать полный текст. `read_url` остаётся точечным фолбэком для источников, где текст не пришёл.
-3. **Полный текст идёт на диск, не через контекст оркестратора.** Сбор ведут субагенты; в контекст Buffy возвращаются только `id`, `title`, `url`, `word_count`, `body_status`. Это не оптимизация, а условие выживания run'а: 23 источника × полный текст = переполнение контекста на фазе 2 и потеря процедур к фазе 5.
-   > **Поправка (2026-07-29).** Пункт написан на предположении, что субагент сам пишет в vault. Если у `researcher_web` нет доступа к shell, п.2 и п.3 не сходятся: возвращённое субагентом неизбежно оседает в контексте Buffy. Требование п.3 остаётся в силе, механизм его исполнения вынесен в [T15 — Design: Fetch routing](T15-fetch-routing.md). До закрытия T15 фаза 2 не считается реализованной.
-4. **`body_status` в frontmatter** — `full` (≥ 500 слов), `partial` (100–499), `empty` (< 100), `paywall`, `error`. Ставится при записи заметки.
-5. **Цитировать можно только `full` и `partial`.** `empty` / `paywall` / `error` остаются в vault как след попытки, но в draft не идут и в citation-проверку не попадают.
-6. **Фаза 3 (Source Analysis) не делает re-crawl.** Она работает поверх лежащего в vault тела: digest, claims, quality_score. Если тела нет — источник в анализ не берётся.
-7. **Light tier может писать draft без фазы 3** — но только если доля заметок со статусом `full` не ниже 60%. Иначе light деградирует до full tier либо run останавливается. Это же закрывает пункт «Light-tier quality bar» из fog в MAP.
+3. **Строгая target-архитектура:** полный текст идёт на диск, не через контекст оркестратора; родителю возвращаются только metadata. Это по-прежнему желательная долгосрочная цель, но напрямую `researcher-web` её не выполняет.
+   > **Принятое MVP-исключение (policy B, T15):** researcher-web → Buffy → `vault add --content -` допускается bounded batches: максимум 3 источника на волну и 10 на run. Тело проходит через Buffy, поэтому это не strict context offloading; компромисс выбран пользователем ради сохранения дефицитного AGY.
+4. **AGY fallback:** доказанный отдельный runner используется только opt-in для критичных `empty`/`paywall`/`error` источников. Он не является обычным transport path.
+
+5. **`body_status` в frontmatter** — `full` (≥ 500 слов), `partial` (100–499), `empty` (< 100), `paywall`, `error`. Ставится при записи заметки.
+6. **Цитировать можно только `full` и `partial`.** `empty` / `paywall` / `error` остаются в vault как след попытки, но в draft не идут и в citation-проверку не попадают.
+7. **Фаза 3 (Source Analysis) не делает re-crawl.** Она работает поверх лежащего в vault тела: digest, claims, quality_score. Если тела нет — источник в анализ не берётся.
+8. **Light tier может писать draft без фазы 3** — но только если доля заметок со статусом `full` не ниже 60%. Иначе light деградирует до full tier либо run останавливается. Это же закрывает пункт «Light-tier quality bar» из fog в MAP.
 
 ### Implied changes (реализация — отдельным тикетом)
 
 - **CLI:** `vault add --content "<текст>"` непригоден для полного текста — десятки килобайт в argv через shell-кавычки рвутся на первом же апострофе. Нужен приём тела из stdin (`--content -`) или `--content-file`.
-- **Скилл, фаза 2:** инструкция «сохрани сниппет» → «сохрани полный текст через stdin, верни в контекст только id + word_count + body_status».
+- **Скилл, фаза 2:** для MVP policy B — bounded waves, parent-mediated запись полного текста через stdin; strict metadata-only offload — target для отдельного fallback boundary, не обязательное условие MVP.
 - **Скилл, фаза 3:** явный запрет повторного `read_url` по уже сохранённым источникам.
 - **Скилл, gate:** проверка доли `full` перед разрешением light-tier draft.
 - **Старые 26 заметок** — по контракту это брак. Перезаливать не нужно, но и цитировать их нельзя; при следующем прогоне корпус собирается заново.

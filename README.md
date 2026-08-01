@@ -35,16 +35,56 @@ uv sync
 src/hypersearch/
 ├── vault/          # Хранилище источников (SQLite + markdown)
 │   ├── store.py    # CRUD для заметок
-│   └── search.py   # Полнотекстовый поиск (FTS5)
-└── cli.py          # CLI: hypersearch vault {add,search,list,sync,show}
+│   ├── search.py   # Полнотекстовый поиск (FTS5)
+│   └── runs.py     # Изоляция research-run'ов (run init/status)
+└── cli.py          # CLI: hypersearch vault {add,search,list,show,update,sync,graph-hubs,backlinks}, hypersearch run {init,status}
 
 skills/
 └── hypersearch/
     └── SKILL.md    # Skill Definition — инструкции для Buffy
                     # (~/.agents/skills/hypersearch — симлинк сюда)
 
-vault/notes/        # Markdown-заметки с YAML frontmatter
+vault/
+├── notes/          # Markdown-заметки с YAML frontmatter (shared corpus)
+└── runs/           # Изолированные артефакты research-run'ов (<дата>_<slug>/)
 ```
+
+## CLI
+
+Все команды вызываются из любой директории:
+
+```bash
+uv run --directory projects/hypersearch hypersearch <команда>
+```
+
+**Vault:**
+
+```bash
+# Добавить источник (полный текст — через stdin, не через аргумент)
+hypersearch vault add "Title" --content - --url "https://..." < body.txt
+hypersearch vault add "Title" --content - --url "https://..." --force < body.txt  # дубликат URL
+
+# Поиск / просмотр
+hypersearch vault search "query" --ranked -n 10
+hypersearch vault show <id>            # метаданные
+hypersearch vault show <id> --body     # метаданные + тело из markdown
+
+# Обновление метаданных
+hypersearch vault update <id> --quality-score 0.85
+hypersearch vault update <id> --body-status full
+
+# Синхронизация SQLite-индекса из markdown (markdown = source of truth)
+hypersearch vault sync
+```
+
+**Runs:**
+
+```bash
+hypersearch run init "Topic Name"   # создаёт vault/runs/<дата>_<slug>/ + manifest.json + query.md + plan.md
+hypersearch run status              # текущий активный run (vault/runs/_current)
+```
+
+Повторный `run init` с тем же slug завершается с ненулевым exit code.
 
 ## Лицензия
 
