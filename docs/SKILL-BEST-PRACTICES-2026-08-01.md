@@ -372,7 +372,7 @@ boundary-кейсами.
 
 | Артефакт | Проблема | Практика, которую нарушает |
 |---|---|---|
-| **Vault: SQLite FTS5 + CLI + 84 теста** | Инфраструктура под корпус, которого нет (≤10 заметок/run по MAP.md) | «Bundle repeated work only after it appears»; «сперва докажи пайплайн, потом строй хранилище». Для 10 markdown-файлов хватает папки + grep. |
+| **Vault: SQLite FTS5 + CLI + 84 теста** | Инфраструктура под корпус, которого нет (≤10 заметок/run по archive/MAP.md) | «Bundle repeated work only after it appears»; «сперва докажи пайплайн, потом строй хранилище». Для 10 markdown-файлов хватает папки + grep. |
 | **8 фаз + 4 критика + patch** | Чрезмерная прескриптивность для модели/тира; критика важна, но один проход самокритики даёт тот же эффект дешевле | «Calibrate specificity to fragility»; «moderate detail»; «keep it lean». |
 | **Run manifest / `_current` / `run track` CLI** | Нужно только если run гарантированно не влезает в сессию; дешевле — один HANDOFF.md в конце сессии | «Start with evaluation»: сначала измерь, потом автоматизируй. |
 | **Отдельные фазы analysis + contradictions** | Естественно встраиваются в draft (секции «Разногласия», «Пробелы») | «Favor procedures»: подход обобщается, фазы — нет. |
@@ -469,5 +469,6 @@ Freebuff руками (собрать шаги, исправления, форм
 27. termdock — Agent Skills Guide 2026 — https://www.termdock.com/en/blog/agent-skills-guide
 28. Atlan — Agent Skill Best Practices: What Most Guides Skip — https://atlan.com/know/ai-agent/ai-agent-skills/agent-skill-best-practices/
 
-**Из репозитория hypersearch (наши данные):** `MAP.md`, `tickets/T3`, `T5`, `T10`,
-`AUDIT-T8-T16-2026-07-31.md`, `skills/hypersearch/SKILL.md`.
+**Из репозитория hypersearch (наши данные, в `archive/`):** `archive/MAP.md`,
+`archive/tickets/T3`, `T5`, `T10`, `archive/AUDIT-T8-T16-2026-07-31.md`,
+`archive/skills/hypersearch/SKILL.md`.

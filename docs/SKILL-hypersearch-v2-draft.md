@@ -4,8 +4,9 @@
 > RhinoInsight, эталоны B143/deepagents/hyperresearch, официальный гайд Anthropic).
 > Проект hypersearch закрыт — это артефакт-лернингс.
 >
-> Использование: скопируйте `SKILL.md` в `~/.agents/skills/hypersearch/SKILL.md`
-> вместе с `references/`, затем прогоните evals из раздела «Проверка» (with/without).
+> **Готовая структура скилла уже собрана в `skills/hypersearch/`** (SKILL.md +
+> references/) — этот документ является его спекуляцией: обоснование, evals,
+> «что НЕ добавлять». Установка: `cp -r skills/hypersearch ~/.agents/skills/`.
 
 ## Layout
 
@@ -300,7 +301,6 @@ description: >
 
 ## Источники
 [Полный список заметок sources/ с URL и quality_score.]
-```
 
 ## Evidence binding
 

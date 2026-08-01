@@ -14,7 +14,7 @@
 «**plan → bounded sweep → синтез с цитатами**» — это один файл `SKILL.md` на ~100–150 строк,
 **без единой строчки кода**. Всё, что в текущем hypersearch поверх этого паттерна
 (vault SQLite+FTS5, CLI, run-manifest, 8 фаз с 4 критиками, 84 теста), — это
-**инфраструктура под корпус, которого ещё нет**. Ваша же `MAP.md` это признаёт:
+**инфраструктура под корпус, которого ещё нет**. Ваша же `archive/MAP.md` это признаёт:
 
 > «T11 и расширенная часть T12 заморожены до среза (2026-07-31) — надстройки над корпусом, которого пока нет»
 
@@ -42,11 +42,11 @@
 
 | Слой | Реализация | Объём |
 |---|---|---|
-| Пайплайн | 8 фаз: decompose → width sweep → analysis → contradictions → draft → critique (4 критика) → patch → vault finalize | `skills/hypersearch/SKILL.md` (~300 строк) |
+| Пайплайн | 8 фаз: decompose → width sweep → analysis → contradictions → draft → critique (4 критика) → patch → vault finalize | `archive/skills/hypersearch/SKILL.md` (~300 строк) |
 | Vault | SQLite FTS5 (кеш) + markdown с YAML frontmatter (truth), 0 внешних зависимостей | `src/hypersearch/` ~5 модулей |
 | CLI | `vault {add,search,list,show,update,sync,graph-hubs,backlinks}`, `run {init,status,track}` | `cli.py` |
 | Тесты | pytest, ruff | 84 теста (T19) |
-| Процесс | 19 тикетов wayfinder, T10/T11/T12/T13/T18 открыты или заморожены | `tickets/`, `MAP.md` |
+| Процесс | 19 тикетов wayfinder, T10/T11/T12/T13/T18 открыты или заморожены | `archive/tickets/`, `archive/MAP.md` |
 
 История уже содержала одну волну упрощения: **T3 сократил 16 шагов hyperresearch до 8**
 (убрав loci, triple draft, tool-locking, dissertation-уровень). Вопрос сейчас — нужны ли
@@ -168,14 +168,14 @@
 
 | Механизм | Объём усилий | Факт против |
 |---|---|---|
-| **Vault SQLite+FTS5+markdown+CLI** | ~5 модулей + 84 теста | корпус по лимиту MAP.md — **≤10 заметок на run**; поиск по 10 markdown-файлам = `grep`; FTS5-баг с дефисами (T5, known) уже создаёт трения |
+| **Vault SQLite+FTS5+markdown+CLI** | ~5 модулей + 84 теста | корпус по лимиту archive/MAP.md — **≤10 заметок на run**; поиск по 10 markdown-файлам = `grep`; FTS5-баг с дефисами (T5, known) уже создаёт трения |
 | **Run isolation** (manifest, `_current`, track, HANDOFF-протокол) | T8+T19 | нужен, только если run реально не помещается в сессию; light-tier (4 фазы) влезает; в худшем случае — один HANDOFF.md вручную |
 | **4 параллельных критика + patch** | фазы 6–7 | паттерн из Claude-мира (Opus-субагенты, tool-locking); на DeepSeek/Freetier те же правки делает один проход самокритики |
 | **Отдельные фазы analysis + contradictions** | фазы 3–4 | естественно встраиваются в draft: каждый раздел — синтез, а «Разногласия» — обычная секция отчёта |
 | **Claims storage contract, graph-hubs, backlinks, verify** | T11, T12 | заморожены вами же «до корпуса» |
 
 Самый сильный внутренний аргумент: **вертикальный срез до сих пор не пройден**
-(MAP.md: «сначала измеряем реальный context/tool cost»), а 80% усилий ушло в хранилище.
+(archive/MAP.md: «сначала измеряем реальный context/tool cost» — прим.: карта в архиве), а 80% усилий ушло в хранилище.
 То есть риск не в качестве кода — он качественный, — а в **порядке инвестиций**:
 хранилище строилось до доказательства пайплайна.
 
@@ -223,7 +223,7 @@ research/<дата>_<slug>/
   перевалит за ~50–100 заметок или появится второй run по той же теме. Тогда же оживут
   T11/T12 (claims, verify).
 - **AGY fallback, PDF extraction, academic API-клиенты** — остаются отложенными (как уже
-  записано в MAP.md «Out of scope» / «Not yet specified»).
+  записано в `archive/MAP.md` «Out of scope» / «Not yet specified»).
 - **Wayfinder-процесс** — можно сохранить, но для варианта B это один тикет:
   «T20 — Design: compress 8-phase skill to 4-phase, drop vault from MVP».
 
@@ -248,7 +248,7 @@ research/<дата>_<slug>/
 
 ## Приложение A. Черновик минимального скилла (вариант B)
 
-> Черновик для обсуждения; правки в `skills/hypersearch/SKILL.md` — через wayfinder (AGENTS.md).
+> Черновик для обсуждения; правки в `skills/hypersearch/SKILL.md` — через evals (см. `docs/SKILL-hypersearch-v2-draft.md`).
 
 ```markdown
 ---
@@ -309,5 +309,5 @@ plus sections «Disagreements» and «Gaps».
    https://github.com/stanford-oval/storm , https://github.com/jordan-gibbs/hyperresearch
 7. Бесплатные лимиты Deep Research: https://prismer.ai/blog/deep-research-queries-per-month-all-tools ,
    https://www.searchenginejournal.com/google-opens-gemini-deep-research-to-free-users-with-limits/542022/
-8. Внутренние факты: `MAP.md` (лимиты волн, заморозка T11/T12), `tickets/T3-pipeline-simplification.md`,
-   `tickets/T5-e2e-first-run.md`, `AUDIT-T8-T16-2026-07-31.md` (70→84 теста, exit-code контракты).
+8. Внутренние факты (архив): `archive/MAP.md` (лимиты волн, заморозка T11/T12), `archive/tickets/T3-pipeline-simplification.md`,
+   `archive/tickets/T5-e2e-first-run.md`, `archive/AUDIT-T8-T16-2026-07-31.md` (70→84 теста, exit-code контракты).
