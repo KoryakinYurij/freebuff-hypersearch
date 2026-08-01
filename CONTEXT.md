@@ -1,5 +1,10 @@
 # Domain glossary — hypersearch
 
+> **Статус: проект архивирован (2026-08-01).** Глоссарий сохранён как справочник
+> для чтения исторических тикетов и кода. Итоговый ресёрч — в `docs/`:
+> `RESEARCH-SIMPLER-ALTERNATIVES-2026-08-01.md`, `SKILL-BEST-PRACTICES-2026-08-01.md`,
+> черновик упрощённого скилла `SKILL-hypersearch-v2-draft.md`.
+
 Термины исследовательского пайплайна.
 
 | Term | Meaning |

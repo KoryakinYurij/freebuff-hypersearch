@@ -2,6 +2,20 @@
 
 > **Label:** `wayfinder:map`
 
+> **Статус: ДИРЕКТОРИЯ ЗАКРЫТА (проект архивирован 2026-08-01).** Разработка
+> прекращена, новые тикеты не заводятся. Карта сохранена как история решений.
+>
+> Итоги работы, вынесенные из проекта (см. `docs/`):
+> - `RESEARCH-SIMPLER-ALTERNATIVES-2026-08-01.md` — «тот же результат проще»:
+>   минимальный 4-фазный скилл вместо 8 фаз + vault; решение (вариант B) не
+>   реализовывалось — проект закрыт до вертикального среза.
+> - `SKILL-BEST-PRACTICES-2026-08-01.md` — ремесло Agent Skills: официальные
+>   практики (agentskills.io, Anthropic), эмпирика (UC Irvine «skill smells»),
+>   RhinoInsight, лернингс из hypersearch.
+> - `SKILL-hypersearch-v2-draft.md` — готовый черновик скилла v3 (аудит по 26 smells).
+>
+> Замороженные тикеты T10/T11/T12/T13/T18 остаются открытыми навсегда — см. историю.
+
 ## Destination
 
 Работающий deep-research **harness** для Freebuff (не монолитный research-prompt): discoverable skill с progressive disclosure, run-scoped артефактами, full-text vault corpus и hard ship-gate (`verify`), на базе 8-фазного пайплайна и stdlib SQLite+markdown vault.
