@@ -3,7 +3,7 @@
 > **Labels:** `wayfinder:design` `afk`
 >
 > **Assigned to:** —
-> **Status:** 📋 open
+> **Status:** ✅ closed
 >
 > **Blocked by:** —
 > **Blocks:** [T10 — Design: Progressive disclosure skill pack](T10-progressive-disclosure-skill-pack.md), [T12 — Design: Ship gate / verify CLI](T12-ship-gate-verify-cli.md)
@@ -24,4 +24,14 @@
 
 ## Resolution
 
-_(open)_
+**Реализовано 2026-07-31.**
+
+1. **Shared corpus:** `vault/notes/` — общий для всех ранов.
+2. **Run artifacts:** `vault/runs/<YYYY-MM-DD>_<slug>/` — изолированная директория на каждый run: `manifest.json`, `query.md`, `plan.md`, `draft.md`, `critique.md`, `contradictions.md`, `final_report.md`.
+3. **Vault tag:** `<date>_<slug>` генерируется CLI: `hypersearch run init "Topic Name"`. Дата по UTC.
+4. **manifest.json:** минимальная schema — `run_id`, `topic`, `slug`, `created_at`, `phase`, `source_ids`, `tool_calls`, `errors`, `profile`. Достаточно для MVP; resume semantics отложены.
+5. **CLI surface:** `hypersearch run init|status`. `vault/runs/_current` — symlink на активный run. Повторный `init` с тем же slug → ошибка; `status` не падает на битых симлинках/JSON.
+
+**Отложено:** full resume (partial re-entry mid-phase). Manifest — foundation, не full state machine.
+
+**Тесты:** 15 новых (slugify, init, status, edge-case регрессии из аудита: duplicate init → exit code 2, broken symlink, corrupted/missing manifest).

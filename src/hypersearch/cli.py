@@ -9,6 +9,8 @@ Usage:
     hypersearch vault sync
     hypersearch vault graph hubs
     hypersearch vault backlinks <id>
+    hypersearch run init <topic>
+    hypersearch run status
 """
 
 import argparse
@@ -16,6 +18,7 @@ import json
 import sys
 
 from hypersearch.vault import VaultSearch, VaultStore
+from hypersearch.vault.runs import RunManager
 
 
 def cmd_add(args: argparse.Namespace) -> None:
@@ -168,7 +171,34 @@ def main() -> None:
     p_bl = vsub.add_parser("backlinks", help="Notes sharing domain with given note")
     p_bl.add_argument("id")
 
+    # run
+    p_run = sub.add_parser("run", help="Research run management")
+    rsub = p_run.add_subparsers(dest="run_command")
+
+    p_init = rsub.add_parser("init", help="Initialize a new research run")
+    p_init.add_argument("topic", help="Topic slug or description")
+
+    rsub.add_parser("status", help="Show current run status")
+
     args = parser.parse_args()
+
+    if args.command == "run":
+        rman = RunManager()
+        if args.run_command == "init":
+            result = rman.init_run(args.topic)
+            print(json.dumps(result, indent=2, ensure_ascii=False))
+            rman.close()
+            if result.get("status") == "exists":
+                # CLI contract: duplicate init with same slug is an error (T8).
+                sys.exit(2)
+        elif args.run_command == "status":
+            result = rman.status()
+            print(json.dumps(result, indent=2, ensure_ascii=False))
+            rman.close()
+        else:
+            p_run.print_help()
+            sys.exit(1)
+        return
 
     if args.command != "vault":
         parser.print_help()
