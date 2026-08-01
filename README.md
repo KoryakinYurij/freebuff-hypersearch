@@ -51,11 +51,13 @@ vault/
 
 ## CLI
 
-Все команды вызываются из любой директории:
+Все команды вызываются из корня репозитория (или через `HYPERSEARCH_VAULT_DIR`):
 
 ```bash
 uv run --directory projects/hypersearch hypersearch <команда>
 ```
+
+Каноническая форма для скилла (из любой директории) — абсолютный путь, см. `skills/hypersearch/SKILL.md`.
 
 **Vault:**
 
