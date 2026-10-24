@@ -1,93 +1,34 @@
-# hypersearch — Deep Research Skill for Freebuff
+# hypersearch — рабочее место research-скилла для Freebuff
 
-Аналог [Hyperresearch](https://github.com/jordan-gibbs/hyperresearch), адаптированный под экосистему **Freebuff** (DeepSeek v4 Pro + Gemini).
+> **Статус:** старый проект hypersearch (8 фаз + vault, 19 тикетов) архивирован —
+> `archive/` (там же пометка, почему это антипаттерн). Здесь — материалы для
+> создания простого research-скилла, который запускается из чата Freebuff:
+> бесплатно, на встроенном веб-поиске.
 
-## Что делает
+## Что здесь
 
-Превращает Freebuff в агента глубокого исследования:
-1. **Декомпозиция** — разбивает исследовательский запрос на атомарные подвопросы
-2. **Width Sweep** — параллельный сбор источников через `researcher_web` + `researcher_docs`
-3. **Анализ** — дайджест каждого источника, извлечение ключевых утверждений
-4. **Противоречия** — поиск конфликтующих позиций между источниками
-5. **Черновик** — синтезированный отчёт
-6. **Критика** — адверсариальные критики ищут пробелы
-7. **Патч** — хирургические правки, без перегенерации
-8. **Vault** — все источники сохраняются в персистентное хранилище (SQLite + markdown)
+- **`skills/hypersearch/`** — скилл v3 (`SKILL.md` + `references/`). Готов к
+  установке: `cp -r skills/hypersearch ~/.agents/skills/` (или симлинк).
+- **`docs/SKILL-hypersearch-v2-draft.md`** — спекуляция черновика: evals
+  (with/without), «что НЕ добавлять», обоснование решений.
+- **`docs/SKILL-BEST-PRACTICES-2026-08-01.md`** — как правильно писать скиллы:
+  официальные практики (agentskills.io, Anthropic), эмпирика UC Irvine
+  («26 skill smells»), RhinoInsight, лернингс из закрытого проекта.
+- **`docs/RESEARCH-SIMPLER-ALTERNATIVES-2026-08-01.md`** — почему «проще»:
+  проверка альтернатив, вывод о минимальном 4-фазном скилле.
+- **`MAP.md`** — рабочая карта: куда идём, следующие шаги, правила.
+- **`AGENTS.md`** — правила для агентских сессий в этом репозитории.
+- **`archive/`** — закрытый проект (код, тикеты, старая карта). Не трогать.
 
-## Установка
+## Как двигаться дальше
 
-```bash
-cd projects/hypersearch
-uv sync
-```
+1. Установить скилл (см. выше).
+2. Прогнать evals из черновика (with/without) в реальном Freebuff.
+3. Итерировать по `MAP.md` (правки — только через evals).
 
-Скилл загружается в Freebuff через `skill` tool: `skill("hypersearch")`.
+## Ключевой вывод ресёрча
 
-## Использование
-
-```
-> Загрузи скилл hypersearch и исследуй: "Каковы текущие подходы к квантовой коррекции ошибок?"
-```
-
-## Структура
-
-```
-src/hypersearch/
-├── vault/          # Хранилище источников (SQLite + markdown)
-│   ├── store.py    # CRUD для заметок
-│   ├── search.py   # Полнотекстовый поиск (FTS5)
-│   └── runs.py     # Изоляция research-run'ов (run init/status)
-└── cli.py          # CLI: hypersearch vault {add,search,list,show,update,sync,graph-hubs,backlinks}, hypersearch run {init,status}
-
-skills/
-└── hypersearch/
-    └── SKILL.md    # Skill Definition — инструкции для Buffy
-                    # (~/.agents/skills/hypersearch — симлинк сюда)
-
-vault/
-├── notes/          # Markdown-заметки с YAML frontmatter (shared corpus)
-└── runs/           # Изолированные артефакты research-run'ов (<дата>_<slug>/)
-```
-
-## CLI
-
-Все команды вызываются из корня репозитория (или через `HYPERSEARCH_VAULT_DIR`):
-
-```bash
-uv run --directory projects/hypersearch hypersearch <команда>
-```
-
-Каноническая форма для скилла (из любой директории) — абсолютный путь, см. `skills/hypersearch/SKILL.md`.
-
-**Vault:**
-
-```bash
-# Добавить источник (полный текст — через stdin, не через аргумент)
-hypersearch vault add "Title" --content - --url "https://..." < body.txt
-hypersearch vault add "Title" --content - --url "https://..." --force < body.txt  # дубликат URL
-
-# Поиск / просмотр
-hypersearch vault search "query" --ranked -n 10
-hypersearch vault show <id>            # метаданные
-hypersearch vault show <id> --body     # метаданные + тело из markdown
-
-# Обновление метаданных
-hypersearch vault update <id> --quality-score 0.85
-hypersearch vault update <id> --body-status full
-
-# Синхронизация SQLite-индекса из markdown (markdown = source of truth)
-hypersearch vault sync
-```
-
-**Runs:**
-
-```bash
-hypersearch run init "Topic Name"   # создаёт vault/runs/<дата>_<slug>/ + manifest.json + query.md + plan.md
-hypersearch run status              # текущий активный run (vault/runs/_current)
-```
-
-Повторный `run init` с тем же slug завершается с ненулевым exit code.
-
-## Лицензия
-
-MIT
+Тот же результат, что у закрытого 8-фазного проекта, достижим одним скиллом
+на ~200 строк: 4 фазы (plan → sweep → draft → check), папка `research/` вместо
+базы, встроенный субагент `researcher-web` вместо самописного фетчинга.
+Подробности и доказательства — в `docs/`.
